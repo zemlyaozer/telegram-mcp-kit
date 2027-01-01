@@ -26,6 +26,14 @@ class ActionResult(BaseModel):
     )
 
 
+class DownloadResult(BaseModel):
+    """A file saved by download_file."""
+
+    path: str = Field(description="Absolute local path of the file")
+    size: int | None = Field(description="Size in bytes; None if unknown in dry-run mode")
+    dry_run: bool = Field(default=False, description="True when nothing was downloaded")
+
+
 class CountResult(BaseModel):
     """A single count returned by the Bot API."""
 

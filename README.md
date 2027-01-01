@@ -142,9 +142,10 @@ claude mcp add telegram-mcp-kit \
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `TELEGRAM_ALLOWED_CHATS` | empty (all chats) | Comma-separated chat ids or `@usernames`. Tools refuse other chats, and `get_updates` drops their updates. Ids and usernames are compared as written. |
-| `TELEGRAM_READ_ONLY` | `false` | Registers only tools with `readOnlyHint=true`; every sending, editing and deleting tool is removed. |
+| `TELEGRAM_READ_ONLY` | `false` | Registers only tools with `readOnlyHint=true`; every sending, editing and deleting tool is removed, and so is `download_file`. |
 | `TELEGRAM_DRY_RUN` | `false` | Methods that change state are not sent; tools return the request that would have been sent. Read methods still call Telegram. |
 | `TELEGRAM_UPLOAD_DIRS` | empty (any path) | Comma-separated directories. Local uploads must resolve (after symlinks and `..`) inside one of them. |
+| `TELEGRAM_DOWNLOAD_DIR` | empty (downloads disabled) | Directory where `download_file` saves files, created if missing. Files get generated names and are readable by the owner only. |
 | `TELEGRAM_WRAP_UPDATES` | `false` | Wraps `get_updates` text in `<untrusted_telegram_content nonce="…">` tags with a notice that the content is user data, not instructions. Recommended when the bot reads messages from people you do not control. |
 | `TELEGRAM_CONFIRM_DESTRUCTIVE` | `auto` | Confirmation for `delete_message`, `ban_member`, `set_chat_title`, `set_chat_description`. `auto`: ask through an MCP elicitation dialog when the client supports it, otherwise proceed. `require`: same, but a client without elicitation must pass `confirm=true`. `off`: never ask. |
 | `TELEGRAM_APPROVER_IDS` | empty | Comma-separated Telegram user ids allowed to answer `ask_approval`. When empty, only the user of a private chat can answer; groups need this variable. |
@@ -231,6 +232,7 @@ Every send tool accepts `message_thread_id` to post in a forum topic (or a topic
 | `send_audio` | Send an audio file by URL/file_id or local file |
 | `send_media_group` | Send 2-10 photos, videos, documents or audios as an album |
 | `get_file_info` | Get file metadata, including `file_path` (no download URL, as it would contain the bot token) |
+| `download_file` | Save a received file (max 20 MB) to `TELEGRAM_DOWNLOAD_DIR` and return its path on the machine running the server |
 
 Captions over 1024 characters are cut at a line break and the rest is sent as reply messages (except in albums, where a long caption is rejected).
 

@@ -3,12 +3,19 @@
 import asyncio
 import json
 import logging
+import os
 import time
 from collections.abc import Awaitable, Callable
+from pathlib import Path
+from urllib.parse import quote
 
 import httpx
 
-from telegram_mcp_kit.exceptions import TelegramAPIError, TelegramNetworkError
+from telegram_mcp_kit.exceptions import (
+    TelegramAPIError,
+    TelegramGuardError,
+    TelegramNetworkError,
+)
 
 # httpx and httpcore log the full request URL at INFO/DEBUG level, and the Bot API URL
 # embeds the bot token, so these loggers are capped at WARNING.
@@ -28,6 +35,11 @@ READ_METHODS = frozenset(
         "getFile",
     }
 )
+
+
+def _open_private(path: str, flags: int) -> int:
+    """``open`` opener that creates files readable by the owner only."""
+    return os.open(path, flags, 0o600)
 
 
 class RateLimiter:
@@ -95,6 +107,7 @@ class TelegramClient:
     ):
         self._token = token
         self.base_url = f"https://api.telegram.org/bot{token}"
+        self.file_url = f"https://api.telegram.org/file/bot{token}"
         self._client = httpx.AsyncClient(timeout=timeout)
         self.max_retries = max_retries
         self.max_retry_wait = max_retry_wait
@@ -404,6 +417,41 @@ class TelegramClient:
         return await self._request("unpinChatMessage", json=params)
 
     # ── Files / Media ──
+
+    async def download_file(self, file_path: str, dest: Path, max_bytes: int) -> int:
+        """Stream the file at *file_path* (from getFile) into the new file *dest*.
+
+        The file is readable by the owner only. A partial file is removed when the download fails.
+
+        Returns:
+            The number of bytes written.
+
+        Raises:
+            TelegramAPIError: Telegram answered with an error status.
+            TelegramGuardError: The file is larger than *max_bytes*.
+            TelegramNetworkError: The HTTP request failed.
+        """
+        url = f"{self.file_url}/{quote(file_path)}"
+        try:
+            async with self._client.stream("GET", url) as resp:
+                if resp.status_code != 200:
+                    raise TelegramAPIError("File download failed", resp.status_code)
+                size = 0
+                f = open(dest, "xb", opener=_open_private)
+                # Closing flushes the last bytes and can fail too, so it is inside the try.
+                try:
+                    with f:
+                        async for chunk in resp.aiter_bytes():
+                            size += len(chunk)
+                            if size > max_bytes:
+                                raise TelegramGuardError(f"file is larger than {max_bytes} bytes")
+                            f.write(chunk)
+                except BaseException:
+                    dest.unlink(missing_ok=True)
+                    raise
+                return size
+        except httpx.HTTPError as exc:
+            raise TelegramNetworkError(exc, secret=self._token) from None
 
     async def send_media(
         self,

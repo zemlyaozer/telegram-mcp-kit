@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     telegram_read_only: bool = False
     telegram_dry_run: bool = False
     telegram_upload_dirs: str = ""
+    telegram_download_dir: str = ""
     telegram_wrap_updates: bool = False
     telegram_confirm_destructive: Literal["auto", "require", "off"] = "auto"
     telegram_approver_ids: str = ""

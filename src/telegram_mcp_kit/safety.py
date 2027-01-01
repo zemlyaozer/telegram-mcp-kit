@@ -1,6 +1,7 @@
 """Guards applied to tool input and output: chat allowlist, upload paths, untrusted content."""
 
 import json
+import re
 import secrets
 from pathlib import Path
 from typing import Any
@@ -90,6 +91,23 @@ def check_upload_path(file_path: str) -> Path:
         if resolved.is_relative_to(Path(base).expanduser().resolve()):
             return resolved
     raise TelegramGuardError(f"{file_path} is outside TELEGRAM_UPLOAD_DIRS")
+
+
+def new_download_path(remote_path: str) -> Path:
+    """Return an unused path inside TELEGRAM_DOWNLOAD_DIR for a file named like *remote_path*.
+
+    Only the last segment of *remote_path* is used, reduced to ASCII letters, digits,
+    ``.``, ``_`` and ``-``, and prefixed with a random token. The result can therefore
+    neither leave the directory nor name an existing file.
+
+    Raises:
+        TelegramGuardError: If TELEGRAM_DOWNLOAD_DIR is not set.
+    """
+    if not settings.telegram_download_dir:
+        raise TelegramGuardError("downloads are disabled; set TELEGRAM_DOWNLOAD_DIR to enable them")
+    base = Path(settings.telegram_download_dir).expanduser().resolve()
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", remote_path.rsplit("/", 1)[-1])[-100:]
+    return base / f"{secrets.token_hex(8)}_{name or 'file'}"
 
 
 def wrap_untrusted(payload: Any) -> str:

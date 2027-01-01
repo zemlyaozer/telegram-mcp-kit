@@ -29,6 +29,7 @@ async def test_discover_tools_registers_all():
         "send_document",
         "send_document_file",
         "get_file_info",
+        "download_file",
         "get_bot_info",
         "escape_markdown_v2",
         "send_rich_message",
