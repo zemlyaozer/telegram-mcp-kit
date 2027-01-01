@@ -230,7 +230,7 @@ Every send tool accepts `message_thread_id` to post in a forum topic (or a topic
 | `send_video` | Send a video by URL/file_id or local file |
 | `send_audio` | Send an audio file by URL/file_id or local file |
 | `send_media_group` | Send 2-10 photos, videos, documents or audios as an album |
-| `get_file_info` | Get file metadata + download link |
+| `get_file_info` | Get file metadata, including `file_path` (no download URL, as it would contain the bot token) |
 
 Captions over 1024 characters are cut at a line break and the rest is sent as reply messages (except in albums, where a long caption is rejected).
 

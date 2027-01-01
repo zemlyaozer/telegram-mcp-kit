@@ -7,6 +7,11 @@
 - Minimum versions: `mcp` 2.4.1, `pydantic-settings` 2.16.4; `ruff` 0.17.8 for development. All locked dependencies are updated.
 - The text content of tool results is compact JSON without indentation, as produced by `mcp` 2.4. The structured content is unchanged.
 
+### Security
+
+- `get_file_info` no longer returns `download_url`, which contained the bot token and exposed it to the model. If you used `get_file_info` in an earlier version, the token may be in conversation logs; revoke it with @BotFather.
+- A network error no longer carries the original exception into logged tracebacks, where its message could contain the bot token.
+
 ## 0.4.0
 
 ### Added

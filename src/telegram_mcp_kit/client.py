@@ -132,7 +132,7 @@ class TelegramClient:
             try:
                 resp = await self._client.post(f"{self.base_url}/{method}", **kwargs)
             except httpx.HTTPError as exc:
-                raise TelegramNetworkError(exc, secret=self._token) from exc
+                raise TelegramNetworkError(exc, secret=self._token) from None
             data = resp.json()
             if data.get("ok"):
                 return data["result"]

@@ -4,7 +4,6 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from telegram_mcp_kit.config import settings
 from telegram_mcp_kit.formatting import CAPTION_LIMIT, utf16_len
 from telegram_mcp_kit.models import SendResult
 from telegram_mcp_kit.safety import check_upload_path
@@ -276,14 +275,14 @@ async def send_media_group(
 
 @tool("read")
 async def get_file_info(file_id: str) -> dict[str, Any]:
-    """Get file info and download link from Telegram.
+    """Get file info from Telegram.
+
+    The Telegram file download URL embeds the bot token, so this tool
+    returns only `file_path` and the rest of getFile's response. A caller
+    that needs to download can build the URL server-side from the token
+    without exposing it to the LLM context.
 
     Args:
         file_id: Telegram file ID (from received messages)
     """
-    result = await get_client().get_file(file_id)
-    file_path = result.get("file_path", "")
-    result["download_url"] = (
-        f"https://api.telegram.org/file/bot{settings.telegram_bot_token}/{file_path}"
-    )
-    return result
+    return await get_client().get_file(file_id)

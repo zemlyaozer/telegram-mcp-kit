@@ -96,5 +96,5 @@ async def test_send_media_group_validates_count(mock_client):
 async def test_get_file_info(mock_client):
     mock_client.get_file.return_value = {"file_id": "abc", "file_path": "photos/file.jpg"}
     result = await get_file_info("abc")
-    assert "download_url" in result
-    assert "photos/file.jpg" in result["download_url"]
+    assert result == {"file_id": "abc", "file_path": "photos/file.jpg"}
+    assert "download_url" not in result
